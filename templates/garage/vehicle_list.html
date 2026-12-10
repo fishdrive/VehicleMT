@@ -4,7 +4,7 @@
 {% for v in vehicles %}
 <article>
   <p class="muted">{{ v.year }} {{ v.make }}</p>
-  <h3 style="margin-bottom:0.25rem">{{ v.model }}</h3>
+  <h3 style="margin-bottom:0.25rem"><a href="{% url 'vehicle_detail' v.pk %}">{{ v.model }}</a></h3>
   <p class="odometer">{{ v.current_mileage }} <span class="muted">mi</span></p>
 </article>
 {% empty %}

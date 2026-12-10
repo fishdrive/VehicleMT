@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import date, timedelta
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -123,8 +123,8 @@ class VehicleViewTests(TestCase):
             reverse("service_create", args=[vehicle.pk]),
             {
                 "service_type": "oil",
-                "date": "2024-02-01",
-                "mileage": 51000,
+                "date": date.today().isoformat(),
+                "mileage": 60000,
                 "cost": "30.00",
                 "notes": "",
             },
@@ -137,7 +137,77 @@ class VehicleViewTests(TestCase):
         )
         self.assertEqual(vehicle.service_logs.get().vehicle_id, vehicle.pk)
         vehicle.refresh_from_db()
-        self.assertEqual(vehicle.current_mileage, 51000)
+        self.assertEqual(vehicle.current_mileage, 60000)
+
+    def test_service_create_rejects_lower_mileage(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        today = date.today()
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=60000,
+        )
+        ServiceLog.objects.create(
+            vehicle=vehicle,
+            service_type="oil",
+            date=today,
+            mileage=60000,
+            cost="30.00",
+        )
+
+        response = self.client.post(
+            reverse("service_create", args=[vehicle.pk]),
+            {
+                "service_type": "tires",
+                "date": today.isoformat(),
+                "mileage": 50000,
+                "cost": "50.00",
+                "notes": "",
+            },
+        )
+
+        self.assertEqual(
+            response.context["form"].errors["mileage"],
+            ["Mileage can't be lower than 60,000 mi, your previous entry."],
+        )
+        self.assertEqual(vehicle.service_logs.count(), 1)
+
+    def test_service_create_rejects_future_dates_and_negative_costs(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+        url = reverse("service_create", args=[vehicle.pk])
+        service_data = {
+            "service_type": "oil",
+            "date": (date.today() + timedelta(days=1)).isoformat(),
+            "mileage": 50000,
+            "cost": "30.00",
+            "notes": "",
+        }
+
+        future_date_response = self.client.post(url, service_data)
+        self.assertEqual(
+            future_date_response.context["form"].errors["date"],
+            ["Date can't be in the future."],
+        )
+
+        service_data["date"] = date.today().isoformat()
+        service_data["cost"] = "-1.00"
+        negative_cost_response = self.client.post(url, service_data)
+        self.assertEqual(
+            negative_cost_response.context["form"].errors["cost"],
+            ["Ensure this value is greater than or equal to 0."],
+        )
+        self.assertEqual(vehicle.service_logs.count(), 0)
 
     def test_vehicle_detail_is_scoped_to_owner(self):
         owner = User.objects.create_user(username="owner", password="test-password")
@@ -156,3 +226,42 @@ class VehicleViewTests(TestCase):
         response = self.client.get(reverse("vehicle_detail", args=[vehicle.pk]))
 
         self.assertEqual(response.status_code, 404)
+
+    def test_vehicle_detail_renders_service_history(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=51000,
+        )
+        ServiceLog.objects.create(
+            vehicle=vehicle,
+            service_type="oil",
+            date=date(2024, 2, 1),
+            mileage=51000,
+            cost="30.00",
+            notes="Synthetic oil",
+        )
+
+        response = self.client.get(reverse("vehicle_detail", args=[vehicle.pk]))
+
+        self.assertContains(response, "Oil change")
+        self.assertContains(response, "Synthetic oil")
+
+    def test_service_form_renders_for_vehicle_owner(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+
+        response = self.client.get(reverse("service_create", args=[vehicle.pk]))
+
+        self.assertContains(response, "Save log entry")

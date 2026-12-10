@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block content %}
+<p class="muted">{{ vehicle.year }} {{ vehicle.make }}</p>
+<h2 style="margin-bottom:0.5rem">{{ vehicle.model }}</h2>
+
+<article>
+  <p class="muted">Current mileage</p>
+  <p class="odometer">{{ vehicle.current_mileage }} <span class="muted">mi</span></p>
+</article>
+
+<a href="{% url 'service_create' vehicle.pk %}" role="button">Log maintenance</a>
+
+<h3 style="margin-top:1.5rem">Recent history</h3>
+{% for log in logs %}
+<article>
+  <strong>{{ log.get_service_type_display }}</strong>
+  <p class="muted">{{ log.date }} · {{ log.mileage }} mi</p>
+  <p class="odometer" style="font-size:1rem">${{ log.cost }}</p>
+  {% if log.notes %}<p class="muted">{{ log.notes }}</p>{% endif %}
+</article>
+{% empty %}
+<article><p>No service logged yet. Add your first entry above.</p></article>
+{% endfor %}
+{% endblock %}
