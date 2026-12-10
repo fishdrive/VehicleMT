@@ -1,5 +1,6 @@
-from django.db import models
 from django.contrib.auth.models import User
+from django.core.validators import MinValueValidator
+from django.db import models
 
 
 class Vehicle(models.Model):
@@ -11,3 +12,56 @@ class Vehicle(models.Model):
 
     def __str__(self):
         return f"{self.year} {self.make} {self.model}"
+
+
+class ServiceLog(models.Model):
+    SERVICE_TYPES = [
+        ("oil", "Oil change"),
+        ("tires", "Tire rotation"),
+        ("brakes", "Brake service"),
+        ("fluids", "Fluid top-up"),
+        ("other", "Other"),
+    ]
+    vehicle = models.ForeignKey(
+        Vehicle, on_delete=models.CASCADE, related_name="service_logs"
+    )
+    service_type = models.CharField(max_length=20, choices=SERVICE_TYPES)
+    date = models.DateField()
+    mileage = models.PositiveIntegerField()
+    cost = models.DecimalField(
+        max_digits=8, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-date", "-mileage"]
+
+    def __str__(self):
+        return f"{self.get_service_type_display()} on {self.date}"
+
+
+class Modification(models.Model):
+    CATEGORIES = [
+        ("engine", "Engine"),
+        ("suspension", "Suspension"),
+        ("exhaust", "Exhaust"),
+        ("wheels", "Wheels and tires"),
+        ("interior", "Interior"),
+        ("exterior", "Exterior"),
+    ]
+    vehicle = models.ForeignKey(
+        Vehicle, on_delete=models.CASCADE, related_name="modifications"
+    )
+    name = models.CharField(max_length=100)
+    category = models.CharField(max_length=20, choices=CATEGORIES)
+    date_installed = models.DateField()
+    cost = models.DecimalField(
+        max_digits=8, decimal_places=2, validators=[MinValueValidator(0)]
+    )
+    notes = models.TextField(blank=True)
+
+    class Meta:
+        ordering = ["-date_installed"]
+
+    def __str__(self):
+        return self.name

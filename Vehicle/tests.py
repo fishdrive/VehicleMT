@@ -1,9 +1,11 @@
+from datetime import date
+
 from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .forms import VehicleForm
-from .models import Vehicle
+from .forms import ServiceLogForm, VehicleForm
+from .models import ServiceLog, Vehicle
 
 
 class VehicleFormTests(TestCase):
@@ -19,6 +21,39 @@ class VehicleFormTests(TestCase):
 
         self.assertFalse(form.is_valid())
         self.assertEqual(form.errors["year"], ["Enter a whole-number year."])
+
+    def test_service_log_mileage_cannot_drop_below_previous_entry(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+        ServiceLog.objects.create(
+            vehicle=vehicle,
+            service_type="oil",
+            date=date(2024, 1, 1),
+            mileage=50000,
+            cost="30.00",
+        )
+        form = ServiceLogForm(
+            data={
+                "service_type": "oil",
+                "date": "2024-02-01",
+                "mileage": 40000,
+                "cost": "30.00",
+                "notes": "",
+            },
+            vehicle=vehicle,
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(
+            form.errors["mileage"],
+            ["Mileage can't be lower than 50,000 mi, your previous entry."],
+        )
 
 
 class VehicleViewTests(TestCase):
@@ -72,3 +107,52 @@ class VehicleViewTests(TestCase):
         )
         vehicle = Vehicle.objects.get()
         self.assertEqual(vehicle.owner, user)
+
+    def test_service_create_updates_vehicle_mileage(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+
+        response = self.client.post(
+            reverse("service_create", args=[vehicle.pk]),
+            {
+                "service_type": "oil",
+                "date": "2024-02-01",
+                "mileage": 51000,
+                "cost": "30.00",
+                "notes": "",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("vehicle_detail", args=[vehicle.pk]),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(vehicle.service_logs.get().vehicle_id, vehicle.pk)
+        vehicle.refresh_from_db()
+        self.assertEqual(vehicle.current_mileage, 51000)
+
+    def test_vehicle_detail_is_scoped_to_owner(self):
+        owner = User.objects.create_user(username="owner", password="test-password")
+        other_user = User.objects.create_user(
+            username="other", password="test-password"
+        )
+        vehicle = Vehicle.objects.create(
+            owner=owner,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+        self.client.force_login(other_user)
+
+        response = self.client.get(reverse("vehicle_detail", args=[vehicle.pk]))
+
+        self.assertEqual(response.status_code, 404)

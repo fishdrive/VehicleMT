@@ -25,5 +25,11 @@ urlpatterns = [
     path("accounts/signup/", views.signup, name="signup"),
     path("", views.vehicle_list, name="vehicle_list"),
     path("vehicles/add/", views.vehicle_create, name="vehicle_create"),
+    path("vehicles/<int:pk>/", views.vehicle_detail, name="vehicle_detail"),
+    path(
+        "vehicles/<int:pk>/service/add/",
+        views.service_create,
+        name="service_create",
+    ),
 ]
 

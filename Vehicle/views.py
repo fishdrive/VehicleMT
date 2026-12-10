@@ -1,9 +1,10 @@
 from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
-from django.shortcuts import render, redirect
+from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import VehicleForm
+from .forms import ServiceLogForm, VehicleForm
+from .models import Vehicle
 
 
 def signup(request):
@@ -29,3 +30,29 @@ def vehicle_create(request):
         vehicle.save()
         return redirect("vehicle_list")
     return render(request, "garage/vehicle_form.html", {"form": form})
+
+
+@login_required
+def vehicle_detail(request, pk):
+    vehicle = get_object_or_404(Vehicle, pk=pk, owner=request.user)
+    logs = vehicle.service_logs.all()[:10]
+    return render(
+        request, "garage/vehicle_detail.html", {"vehicle": vehicle, "logs": logs}
+    )
+
+
+@login_required
+def service_create(request, pk):
+    vehicle = get_object_or_404(Vehicle, pk=pk, owner=request.user)
+    form = ServiceLogForm(request.POST or None, vehicle=vehicle)
+    if request.method == "POST" and form.is_valid():
+        log = form.save(commit=False)
+        log.vehicle = vehicle
+        log.save()
+        if log.mileage > vehicle.current_mileage:
+            vehicle.current_mileage = log.mileage
+            vehicle.save()
+        return redirect("vehicle_detail", pk=vehicle.pk)
+    return render(
+        request, "garage/service_form.html", {"form": form, "vehicle": vehicle}
+    )
