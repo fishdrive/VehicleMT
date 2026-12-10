@@ -3,7 +3,7 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import get_object_or_404, redirect, render
 
-from .forms import ServiceLogForm, VehicleForm
+from .forms import ModificationForm, ServiceLogForm, VehicleForm
 from .models import Vehicle
 
 
@@ -36,8 +36,11 @@ def vehicle_create(request):
 def vehicle_detail(request, pk):
     vehicle = get_object_or_404(Vehicle, pk=pk, owner=request.user)
     logs = vehicle.service_logs.all()[:10]
+    mods = vehicle.modifications.all()[:10]
     return render(
-        request, "garage/vehicle_detail.html", {"vehicle": vehicle, "logs": logs}
+        request,
+        "garage/vehicle_detail.html",
+        {"vehicle": vehicle, "logs": logs, "mods": mods},
     )
 
 
@@ -55,4 +58,20 @@ def service_create(request, pk):
         return redirect("vehicle_detail", pk=vehicle.pk)
     return render(
         request, "garage/service_form.html", {"form": form, "vehicle": vehicle}
+    )
+
+
+@login_required
+def modification_create(request, pk):
+    vehicle = get_object_or_404(Vehicle, pk=pk, owner=request.user)
+    form = ModificationForm(request.POST or None)
+    if request.method == "POST" and form.is_valid():
+        modification = form.save(commit=False)
+        modification.vehicle = vehicle
+        modification.save()
+        return redirect("vehicle_detail", pk=vehicle.pk)
+    return render(
+        request,
+        "garage/modification_form.html",
+        {"form": form, "vehicle": vehicle},
     )

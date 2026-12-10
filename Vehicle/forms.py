@@ -2,7 +2,7 @@ from datetime import date
 
 from django import forms
 
-from .models import ServiceLog, Vehicle
+from .models import Modification, ServiceLog, Vehicle
 
 
 class VehicleForm(forms.ModelForm):
@@ -54,3 +54,20 @@ class ServiceLogForm(forms.ModelForm):
                         f"Mileage can't be lower than {previous.mileage:,} mi, your previous entry.",
                     )
         return cleaned
+
+
+class ModificationForm(forms.ModelForm):
+    class Meta:
+        model = Modification
+        fields = ["name", "category", "date_installed", "cost", "notes"]
+        widgets = {
+            "date_installed": forms.DateInput(attrs={"type": "date"}),
+            "notes": forms.Textarea(attrs={"rows": 2}),
+        }
+        labels = {"name": "Modification", "date_installed": "Date installed"}
+
+    def clean_date_installed(self):
+        installed_date = self.cleaned_data["date_installed"]
+        if installed_date > date.today():
+            raise forms.ValidationError("Date can't be in the future.")
+        return installed_date

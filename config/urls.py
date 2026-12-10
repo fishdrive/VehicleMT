@@ -31,5 +31,10 @@ urlpatterns = [
         views.service_create,
         name="service_create",
     ),
+    path(
+        "vehicles/<int:pk>/modifications/add/",
+        views.modification_create,
+        name="modification_create",
+    ),
 ]
 

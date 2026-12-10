@@ -4,8 +4,8 @@ from django.contrib.auth.models import User
 from django.test import TestCase
 from django.urls import reverse
 
-from .forms import ServiceLogForm, VehicleForm
-from .models import ServiceLog, Vehicle
+from .forms import ModificationForm, ServiceLogForm, VehicleForm
+from .models import Modification, ServiceLog, Vehicle
 
 
 class VehicleFormTests(TestCase):
@@ -53,6 +53,23 @@ class VehicleFormTests(TestCase):
         self.assertEqual(
             form.errors["mileage"],
             ["Mileage can't be lower than 50,000 mi, your previous entry."],
+        )
+
+    def test_modification_form_rejects_future_installation_date(self):
+        form = ModificationForm(
+            data={
+                "name": "Performance exhaust",
+                "category": "exhaust",
+                "date_installed": (date.today() + timedelta(days=1)).isoformat(),
+                "cost": "500.00",
+                "notes": "",
+            }
+        )
+
+        self.assertFalse(form.is_valid())
+        self.assertEqual(
+            form.errors["date_installed"],
+            ["Date can't be in the future."],
         )
 
 
@@ -250,6 +267,33 @@ class VehicleViewTests(TestCase):
 
         self.assertContains(response, "Oil change")
         self.assertContains(response, "Synthetic oil")
+        self.assertContains(response, "No modifications logged yet.")
+
+    def test_vehicle_detail_provides_modifications(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=51000,
+        )
+        modification = Modification.objects.create(
+            vehicle=vehicle,
+            name="Performance exhaust",
+            category="exhaust",
+            date_installed=date(2024, 2, 1),
+            cost="500.00",
+        )
+
+        response = self.client.get(reverse("vehicle_detail", args=[vehicle.pk]))
+
+        self.assertIn(modification, response.context["mods"])
+        self.assertContains(response, "Performance exhaust")
+        self.assertContains(response, "Exhaust")
+        self.assertContains(response, "Log maintenance")
+        self.assertContains(response, "Log modification")
 
     def test_service_form_renders_for_vehicle_owner(self):
         user = User.objects.create_user(username="driver", password="test-password")
@@ -265,3 +309,65 @@ class VehicleViewTests(TestCase):
         response = self.client.get(reverse("service_create", args=[vehicle.pk]))
 
         self.assertContains(response, "Save log entry")
+
+    def test_modification_form_renders_for_vehicle_owner(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+
+        response = self.client.get(reverse("modification_create", args=[vehicle.pk]))
+
+        self.assertContains(response, "Save modification")
+
+    def test_modification_create_saves_for_vehicle_owner(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+
+        response = self.client.post(
+            reverse("modification_create", args=[vehicle.pk]),
+            {
+                "name": "Performance exhaust",
+                "category": "exhaust",
+                "date_installed": date.today().isoformat(),
+                "cost": "500.00",
+                "notes": "",
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("vehicle_detail", args=[vehicle.pk]),
+            fetch_redirect_response=False,
+        )
+        self.assertEqual(vehicle.modifications.get().name, "Performance exhaust")
+
+    def test_modification_create_is_scoped_to_vehicle_owner(self):
+        owner = User.objects.create_user(username="owner", password="test-password")
+        other_user = User.objects.create_user(
+            username="other", password="test-password"
+        )
+        vehicle = Vehicle.objects.create(
+            owner=owner,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+        self.client.force_login(other_user)
+
+        response = self.client.get(reverse("modification_create", args=[vehicle.pk]))
+
+        self.assertEqual(response.status_code, 404)

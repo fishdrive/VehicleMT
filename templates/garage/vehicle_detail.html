@@ -8,7 +8,10 @@
   <p class="odometer">{{ vehicle.current_mileage }} <span class="muted">mi</span></p>
 </article>
 
-<a href="{% url 'service_create' vehicle.pk %}" role="button">Log maintenance</a>
+<div class="grid">
+  <a href="{% url 'service_create' vehicle.pk %}" role="button">Log maintenance</a>
+  <a href="{% url 'modification_create' vehicle.pk %}" role="button" class="secondary">Log modification</a>
+</div>
 
 <h3 style="margin-top:1.5rem">Recent history</h3>
 {% for log in logs %}
@@ -20,5 +23,17 @@
 </article>
 {% empty %}
 <article><p>No service logged yet. Add your first entry above.</p></article>
+{% endfor %}
+
+<h3 style="margin-top:1.5rem">Modifications</h3>
+{% for mod in mods %}
+<article>
+  <strong>{{ mod.name }}</strong>
+  <p class="muted">{{ mod.get_category_display }} · {{ mod.date_installed }}</p>
+  <p class="odometer" style="font-size:1rem">${{ mod.cost }}</p>
+  {% if mod.notes %}<p class="muted">{{ mod.notes }}</p>{% endif %}
+</article>
+{% empty %}
+  <article><p>No modifications logged yet.</p></article>
 {% endfor %}
 {% endblock %}

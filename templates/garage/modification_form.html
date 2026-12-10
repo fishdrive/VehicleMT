@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+  <h2>Log a modification</h2>
+  <p class="muted">{{ vehicle }}</p>
+  <form method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button type="submit">Save modification</button>
+  </form>
+</article>
+{% endblock %}
