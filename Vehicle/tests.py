@@ -22,6 +22,28 @@ class VehicleFormTests(TestCase):
 
 
 class VehicleViewTests(TestCase):
+    def test_registration_pages_render(self):
+        for route_name in ("login", "signup"):
+            with self.subTest(route=route_name):
+                response = self.client.get(reverse(route_name))
+                self.assertEqual(response.status_code, 200)
+
+    def test_vehicle_list_renders_empty_state(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("vehicle_list"))
+
+        self.assertContains(response, "Add your first vehicle")
+
+    def test_vehicle_create_form_renders(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+
+        response = self.client.get(reverse("vehicle_create"))
+
+        self.assertContains(response, "Save vehicle")
+
     def test_vehicle_create_requires_login(self):
         response = self.client.get(reverse("vehicle_create"))
 

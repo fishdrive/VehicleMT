@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block content %}
+<h2>Your vehicles</h2>
+{% for v in vehicles %}
+<article>
+  <p class="muted">{{ v.year }} {{ v.make }}</p>
+  <h3 style="margin-bottom:0.25rem">{{ v.model }}</h3>
+  <p class="odometer">{{ v.current_mileage }} <span class="muted">mi</span></p>
+</article>
+{% empty %}
+<article>
+  <h3>Add your first vehicle</h3>
+  <p>Track maintenance, mileage, and modifications in one place.</p>
+  <a href="{% url 'vehicle_create' %}" role="button">Add vehicle</a>
+</article>
+{% endfor %}
+{% endblock %}

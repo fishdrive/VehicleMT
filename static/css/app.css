@@ -1,0 +1,12 @@
+:root {
+  --pico-primary: #185FA5;
+  --pico-primary-background: #185FA5;
+  --pico-primary-hover-background: #0C447C;
+  --pico-border-radius: 8px;
+  --pico-form-element-spacing-vertical: 0.6rem;
+}
+body { background: #F1EFE8; }
+main.container { max-width: 480px; padding-top: 1rem; }
+article { border-radius: 12px; border: 0.5px solid var(--pico-muted-border-color); box-shadow: none; }
+.odometer { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 1.4rem; font-weight: 500; margin: 0; }
+.muted { color: var(--pico-muted-color); font-size: 0.85rem; margin: 0; }

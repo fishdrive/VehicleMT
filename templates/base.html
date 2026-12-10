@@ -1,0 +1,30 @@
+{% load static %}
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Vehicle Maintenance Tracker{% endblock %}</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+  <main class="container">
+    <nav>
+      <ul><li><strong>Vehicle Maintenance Tracker</strong></li></ul>
+      {% if user.is_authenticated %}
+      <ul>
+        <li><a href="{% url 'vehicle_create' %}">Add vehicle</a></li>
+        <li>
+          <form method="post" action="{% url 'logout' %}" style="margin:0">
+            {% csrf_token %}
+            <button class="secondary outline" style="margin:0">Log out</button>
+          </form>
+        </li>
+      </ul>
+      {% endif %}
+    </nav>
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
