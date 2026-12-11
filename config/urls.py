@@ -33,6 +33,8 @@ urlpatterns = [
         views.service_create,
         name="service_create",
     ),
+    path("vehicles/<int:pk>/fuel/add/", views.fuel_create, name="fuel_create"),
+    path("fuel/<int:pk>/delete/", views.fuel_delete, name="fuel_delete"),
     path("service/<int:pk>/edit/", views.service_edit, name="service_edit"),
     path("service/<int:pk>/delete/", views.service_delete, name="service_delete"),
     path(

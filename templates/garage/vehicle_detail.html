@@ -30,6 +30,7 @@
 <div class="grid">
   <a href="{% url 'service_create' vehicle.pk %}" role="button">Log maintenance</a>
   <a href="{% url 'modification_create' vehicle.pk %}" role="button" class="secondary">Log modification</a>
+  <a href="{% url 'fuel_create' vehicle.pk %}" role="button" class="secondary">Log fill-up</a>
 </div>
 
 <h3 style="margin-top:1.5rem">Recent history</h3>
@@ -62,5 +63,22 @@
 </article>
 {% empty %}
   <article><p>No modifications logged yet.</p></article>
+{% endfor %}
+
+<h3 style="margin-top:1.5rem">Fuel economy</h3>
+<article>
+  <p class="muted">Average MPG</p>
+  <p class="odometer">{% if avg_mpg %}{{ avg_mpg|floatformat:1 }}{% else %}&ndash;{% endif %} <span class="muted">mpg</span></p>
+  {% if not avg_mpg %}<p class="muted">Log at least two fill-ups to see your MPG.</p>{% endif %}
+</article>
+{% for row in fuel_rows %}
+<article>
+  <strong>{{ row.log.date }}</strong>
+  <p class="muted">{{ row.log.mileage }} mi · {{ row.log.gallons }} gal</p>
+  <p class="odometer" style="font-size:1rem">
+    {% if row.mpg %}{{ row.mpg|floatformat:1 }} mpg{% else %}First fill-up{% endif %}
+  </p>
+  <p style="margin:0"><a href="{% url 'fuel_delete' row.log.pk %}">Delete</a></p>
+</article>
 {% endfor %}
 {% endblock %}

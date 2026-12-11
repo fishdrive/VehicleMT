@@ -2,7 +2,7 @@ from datetime import date
 
 from django import forms
 
-from .models import Modification, ServiceLog, Vehicle
+from .models import FuelLog, Modification, ServiceLog, Vehicle
 
 
 class VehicleForm(forms.ModelForm):
@@ -71,3 +71,40 @@ class ModificationForm(forms.ModelForm):
         if installed_date > date.today():
             raise forms.ValidationError("Date can't be in the future.")
         return installed_date
+
+
+class FuelLogForm(forms.ModelForm):
+    class Meta:
+        model = FuelLog
+        fields = ["date", "mileage", "gallons", "total_cost"]
+        widgets = {"date": forms.DateInput(attrs={"type": "date"})}
+        labels = {
+            "mileage": "Odometer",
+            "gallons": "Gallons added",
+            "total_cost": "Total cost (optional)",
+        }
+
+    def __init__(self, *args, vehicle=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.vehicle = vehicle
+
+    def clean(self):
+        cleaned = super().clean()
+        fill_date = cleaned.get("date")
+        mileage = cleaned.get("mileage")
+        if fill_date and mileage is not None:
+            if fill_date > date.today():
+                self.add_error("date", "Date can't be in the future.")
+            if self.vehicle:
+                previous = (
+                    self.vehicle.fuel_logs.filter(date__lte=fill_date)
+                    .exclude(pk=self.instance.pk)
+                    .order_by("-date", "-mileage")
+                    .first()
+                )
+                if previous and mileage <= previous.mileage:
+                    self.add_error(
+                        "mileage",
+                        f"Odometer must be higher than {previous.mileage:,} mi, your previous fill-up.",
+                    )
+        return cleaned

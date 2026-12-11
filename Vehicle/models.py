@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib.auth.models import User
 from django.core.validators import MinValueValidator
 from django.db import models
@@ -74,3 +76,32 @@ class Modification(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class FuelLog(models.Model):
+    vehicle = models.ForeignKey(
+        Vehicle, on_delete=models.CASCADE, related_name="fuel_logs"
+    )
+    date = models.DateField()
+    mileage = models.PositiveIntegerField(
+        help_text="Odometer reading at the pump."
+    )
+    gallons = models.DecimalField(
+        max_digits=6,
+        decimal_places=3,
+        validators=[MinValueValidator(Decimal("0.01"))],
+        help_text="Fill the tank completely each time for accurate MPG.",
+    )
+    total_cost = models.DecimalField(
+        max_digits=7,
+        decimal_places=2,
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0)],
+    )
+
+    class Meta:
+        ordering = ["-date", "-mileage"]
+
+    def __str__(self):
+        return f"Fill-up on {self.date}"
