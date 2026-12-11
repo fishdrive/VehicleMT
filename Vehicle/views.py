@@ -149,3 +149,35 @@ def modification_delete(request, pk):
             "cancel_pk": vehicle_pk,
         },
     )
+
+
+@login_required
+def vehicle_edit(request, pk):
+    vehicle = get_object_or_404(Vehicle, pk=pk, owner=request.user)
+    form = VehicleForm(request.POST or None, instance=vehicle)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("vehicle_detail", pk=vehicle.pk)
+    return render(
+        request,
+        "garage/vehicle_form.html",
+        {"form": form, "title": "Edit vehicle"},
+    )
+
+
+@login_required
+def vehicle_delete(request, pk):
+    vehicle = get_object_or_404(Vehicle, pk=pk, owner=request.user)
+    if request.method == "POST":
+        vehicle.delete()
+        return redirect("vehicle_list")
+    return render(
+        request,
+        "garage/confirm_delete.html",
+        {
+            "object": vehicle,
+            "cancel_url": "vehicle_detail",
+            "cancel_pk": vehicle.pk,
+            "warning": "This also deletes all of its service logs and modifications.",
+        },
+    )

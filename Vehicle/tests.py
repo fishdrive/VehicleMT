@@ -155,6 +155,99 @@ class VehicleViewTests(TestCase):
         vehicle = Vehicle.objects.get()
         self.assertEqual(vehicle.owner, user)
 
+    def test_vehicle_edit_updates_owned_vehicle(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+
+        get_response = self.client.get(reverse("vehicle_edit", args=[vehicle.pk]))
+        self.assertContains(get_response, "Edit vehicle")
+
+        response = self.client.post(
+            reverse("vehicle_edit", args=[vehicle.pk]),
+            {
+                "year": 2021,
+                "make": "Toyota",
+                "model": "Corolla",
+                "current_mileage": 51000,
+            },
+        )
+
+        self.assertRedirects(
+            response,
+            reverse("vehicle_detail", args=[vehicle.pk]),
+            fetch_redirect_response=False,
+        )
+        vehicle.refresh_from_db()
+        self.assertEqual(vehicle.year, 2021)
+        self.assertEqual(vehicle.model, "Corolla")
+
+    def test_vehicle_delete_confirms_and_deletes_related_records(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+        log = ServiceLog.objects.create(
+            vehicle=vehicle,
+            service_type="oil",
+            date=date(2024, 1, 1),
+            mileage=50000,
+            cost="30.00",
+        )
+        modification = Modification.objects.create(
+            vehicle=vehicle,
+            name="Performance exhaust",
+            category="exhaust",
+            date_installed=date(2024, 2, 1),
+            cost="500.00",
+        )
+
+        get_response = self.client.get(reverse("vehicle_delete", args=[vehicle.pk]))
+        self.assertContains(
+            get_response,
+            "This also deletes all of its service logs and modifications.",
+        )
+        self.assertTrue(Vehicle.objects.filter(pk=vehicle.pk).exists())
+
+        response = self.client.post(reverse("vehicle_delete", args=[vehicle.pk]))
+
+        self.assertRedirects(
+            response, reverse("vehicle_list"), fetch_redirect_response=False
+        )
+        self.assertFalse(Vehicle.objects.filter(pk=vehicle.pk).exists())
+        self.assertFalse(ServiceLog.objects.filter(pk=log.pk).exists())
+        self.assertFalse(Modification.objects.filter(pk=modification.pk).exists())
+
+    def test_vehicle_edit_and_delete_are_scoped_to_owner(self):
+        owner = User.objects.create_user(username="owner", password="test-password")
+        other_user = User.objects.create_user(
+            username="other", password="test-password"
+        )
+        vehicle = Vehicle.objects.create(
+            owner=owner,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+        self.client.force_login(other_user)
+
+        for route_name in ("vehicle_edit", "vehicle_delete"):
+            with self.subTest(route=route_name):
+                response = self.client.get(reverse(route_name, args=[vehicle.pk]))
+                self.assertEqual(response.status_code, 404)
+
     def test_service_create_updates_vehicle_mileage(self):
         user = User.objects.create_user(username="driver", password="test-password")
         self.client.force_login(user)

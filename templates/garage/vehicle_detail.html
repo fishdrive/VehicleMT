@@ -2,6 +2,10 @@
 {% block content %}
 <p class="muted">{{ vehicle.year }} {{ vehicle.make }}</p>
 <h2 style="margin-bottom:0.5rem">{{ vehicle.model }}</h2>
+<p style="margin:0">
+  <a href="{% url 'vehicle_edit' vehicle.pk %}">Edit vehicle</a> ·
+  <a href="{% url 'vehicle_delete' vehicle.pk %}">Delete vehicle</a>
+</p>
 
 <article>
   <p class="muted">Current mileage</p>
