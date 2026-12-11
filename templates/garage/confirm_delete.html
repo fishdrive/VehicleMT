@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block content %}
+<article>
+  <h2>Delete this entry?</h2>
+  <p>{{ object }}</p>
+  <p class="muted">This can't be undone.</p>
+  <form method="post">
+    {% csrf_token %}
+    <div class="grid">
+      <button type="submit" class="secondary">Delete</button>
+      <a href="{% url cancel_url cancel_pk %}" role="button" class="outline">Cancel</a>
+    </div>
+  </form>
+</article>
+{% endblock %}

@@ -35,6 +35,10 @@
   <p class="muted">{{ log.date }} · {{ log.mileage }} mi</p>
   <p class="odometer" style="font-size:1rem">${{ log.cost }}</p>
   {% if log.notes %}<p class="muted">{{ log.notes }}</p>{% endif %}
+  <p style="margin:0">
+    <a href="{% url 'service_edit' log.pk %}">Edit</a> ·
+    <a href="{% url 'service_delete' log.pk %}">Delete</a>
+  </p>
 </article>
 {% empty %}
 <article><p>No service logged yet. Add your first entry above.</p></article>
@@ -47,6 +51,10 @@
   <p class="muted">{{ mod.get_category_display }} · {{ mod.date_installed }}</p>
   <p class="odometer" style="font-size:1rem">${{ mod.cost }}</p>
   {% if mod.notes %}<p class="muted">{{ mod.notes }}</p>{% endif %}
+  <p style="margin:0">
+    <a href="{% url 'modification_edit' mod.pk %}">Edit</a> ·
+    <a href="{% url 'modification_delete' mod.pk %}">Delete</a>
+  </p>
 </article>
 {% empty %}
   <article><p>No modifications logged yet.</p></article>

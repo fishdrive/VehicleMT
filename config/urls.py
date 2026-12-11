@@ -31,10 +31,22 @@ urlpatterns = [
         views.service_create,
         name="service_create",
     ),
+    path("service/<int:pk>/edit/", views.service_edit, name="service_edit"),
+    path("service/<int:pk>/delete/", views.service_delete, name="service_delete"),
     path(
         "vehicles/<int:pk>/modifications/add/",
         views.modification_create,
         name="modification_create",
+    ),
+    path(
+        "modifications/<int:pk>/edit/",
+        views.modification_edit,
+        name="modification_edit",
+    ),
+    path(
+        "modifications/<int:pk>/delete/",
+        views.modification_delete,
+        name="modification_delete",
     ),
 ]
 

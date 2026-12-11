@@ -5,7 +5,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.db.models import Sum
 
 from .forms import ModificationForm, ServiceLogForm, VehicleForm
-from .models import Vehicle
+from .models import Modification, ServiceLog, Vehicle
 
 
 def signup(request):
@@ -84,4 +84,68 @@ def modification_create(request, pk):
         request,
         "garage/modification_form.html",
         {"form": form, "vehicle": vehicle},
+    )
+
+
+@login_required
+def service_edit(request, pk):
+    log = get_object_or_404(ServiceLog, pk=pk, vehicle__owner=request.user)
+    form = ServiceLogForm(request.POST or None, instance=log, vehicle=log.vehicle)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("vehicle_detail", pk=log.vehicle.pk)
+    return render(
+        request,
+        "garage/service_form.html",
+        {"form": form, "vehicle": log.vehicle, "title": "Edit log entry"},
+    )
+
+
+@login_required
+def service_delete(request, pk):
+    log = get_object_or_404(ServiceLog, pk=pk, vehicle__owner=request.user)
+    vehicle_pk = log.vehicle.pk
+    if request.method == "POST":
+        log.delete()
+        return redirect("vehicle_detail", pk=vehicle_pk)
+    return render(
+        request,
+        "garage/confirm_delete.html",
+        {
+            "object": log,
+            "cancel_url": "vehicle_detail",
+            "cancel_pk": vehicle_pk,
+        },
+    )
+
+
+@login_required
+def modification_edit(request, pk):
+    mod = get_object_or_404(Modification, pk=pk, vehicle__owner=request.user)
+    form = ModificationForm(request.POST or None, instance=mod)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        return redirect("vehicle_detail", pk=mod.vehicle.pk)
+    return render(
+        request,
+        "garage/modification_form.html",
+        {"form": form, "vehicle": mod.vehicle, "title": "Edit modification"},
+    )
+
+
+@login_required
+def modification_delete(request, pk):
+    mod = get_object_or_404(Modification, pk=pk, vehicle__owner=request.user)
+    vehicle_pk = mod.vehicle.pk
+    if request.method == "POST":
+        mod.delete()
+        return redirect("vehicle_detail", pk=vehicle_pk)
+    return render(
+        request,
+        "garage/confirm_delete.html",
+        {
+            "object": mod,
+            "cancel_url": "vehicle_detail",
+            "cancel_pk": vehicle_pk,
+        },
     )
