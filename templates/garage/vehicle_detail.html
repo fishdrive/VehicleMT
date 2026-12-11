@@ -27,10 +27,10 @@
   <p class="odometer">${{ grand_total|floatformat:2 }}</p>
 </article>
 
-<div class="grid">
+<div class="vehicle-actions">
   <a href="{% url 'service_create' vehicle.pk %}" role="button">Log maintenance</a>
-  <a href="{% url 'modification_create' vehicle.pk %}" role="button" class="secondary">Log modification</a>
-  <a href="{% url 'fuel_create' vehicle.pk %}" role="button" class="secondary">Log fill-up</a>
+  <a href="{% url 'modification_create' vehicle.pk %}" role="button">Log modification</a>
+  <a href="{% url 'fuel_create' vehicle.pk %}" role="button" style="margin-top: 3rem">Log fill-up</a>
 </div>
 
 <h3 style="margin-top:1.5rem">Recent history</h3>
