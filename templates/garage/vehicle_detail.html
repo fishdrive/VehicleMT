@@ -9,6 +9,21 @@
 </article>
 
 <div class="grid">
+  <article>
+    <p class="muted">Maintenance</p>
+    <p class="odometer">${{ service_total|floatformat:2 }}</p>
+  </article>
+  <article>
+    <p class="muted">Modifications</p>
+    <p class="odometer">${{ mod_total|floatformat:2 }}</p>
+  </article>
+</div>
+<article>
+  <p class="muted">Total spent</p>
+  <p class="odometer">${{ grand_total|floatformat:2 }}</p>
+</article>
+
+<div class="grid">
   <a href="{% url 'service_create' vehicle.pk %}" role="button">Log maintenance</a>
   <a href="{% url 'modification_create' vehicle.pk %}" role="button" class="secondary">Log modification</a>
 </div>

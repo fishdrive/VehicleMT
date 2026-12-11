@@ -13,6 +13,15 @@ class Vehicle(models.Model):
     def __str__(self):
         return f"{self.year} {self.make} {self.model}"
 
+    def total_spent(self):
+        from django.db.models import Sum
+
+        service_total = self.service_logs.aggregate(total=Sum("cost"))["total"] or 0
+        modification_total = (
+            self.modifications.aggregate(total=Sum("cost"))["total"] or 0
+        )
+        return service_total + modification_total
+
 
 class ServiceLog(models.Model):
     SERVICE_TYPES = [

@@ -1,4 +1,5 @@
 from datetime import date, timedelta
+from decimal import Decimal
 
 from django.contrib.auth.models import User
 from django.test import TestCase
@@ -87,6 +88,35 @@ class VehicleViewTests(TestCase):
         response = self.client.get(reverse("vehicle_list"))
 
         self.assertContains(response, "Add your first vehicle")
+
+    def test_vehicle_list_displays_total_spent(self):
+        user = User.objects.create_user(username="driver", password="test-password")
+        self.client.force_login(user)
+        vehicle = Vehicle.objects.create(
+            owner=user,
+            year=2020,
+            make="Toyota",
+            model="Camry",
+            current_mileage=50000,
+        )
+        ServiceLog.objects.create(
+            vehicle=vehicle,
+            service_type="oil",
+            date=date.today(),
+            mileage=50000,
+            cost="30.00",
+        )
+        Modification.objects.create(
+            vehicle=vehicle,
+            name="Performance exhaust",
+            category="exhaust",
+            date_installed=date.today(),
+            cost="500.00",
+        )
+
+        response = self.client.get(reverse("vehicle_list"))
+
+        self.assertContains(response, "$530.00")
 
     def test_vehicle_create_form_renders(self):
         user = User.objects.create_user(username="driver", password="test-password")
@@ -279,6 +309,13 @@ class VehicleViewTests(TestCase):
             model="Camry",
             current_mileage=51000,
         )
+        ServiceLog.objects.create(
+            vehicle=vehicle,
+            service_type="oil",
+            date=date(2024, 1, 1),
+            mileage=50000,
+            cost="30.00",
+        )
         modification = Modification.objects.create(
             vehicle=vehicle,
             name="Performance exhaust",
@@ -294,6 +331,13 @@ class VehicleViewTests(TestCase):
         self.assertContains(response, "Exhaust")
         self.assertContains(response, "Log maintenance")
         self.assertContains(response, "Log modification")
+        self.assertEqual(response.context["service_total"], Decimal("30.00"))
+        self.assertEqual(response.context["mod_total"], Decimal("500.00"))
+        self.assertEqual(response.context["grand_total"], Decimal("530.00"))
+        self.assertEqual(vehicle.total_spent(), Decimal("530.00"))
+        self.assertContains(response, "$30.00")
+        self.assertContains(response, "$500.00")
+        self.assertContains(response, "$530.00")
 
     def test_service_form_renders_for_vehicle_owner(self):
         user = User.objects.create_user(username="driver", password="test-password")

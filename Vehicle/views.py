@@ -2,6 +2,7 @@ from django.contrib.auth import login
 from django.contrib.auth.decorators import login_required
 from django.contrib.auth.forms import UserCreationForm
 from django.shortcuts import get_object_or_404, redirect, render
+from django.db.models import Sum
 
 from .forms import ModificationForm, ServiceLogForm, VehicleForm
 from .models import Vehicle
@@ -37,10 +38,19 @@ def vehicle_detail(request, pk):
     vehicle = get_object_or_404(Vehicle, pk=pk, owner=request.user)
     logs = vehicle.service_logs.all()[:10]
     mods = vehicle.modifications.all()[:10]
+    service_total = vehicle.service_logs.aggregate(total=Sum("cost"))["total"] or 0
+    mod_total = vehicle.modifications.aggregate(total=Sum("cost"))["total"] or 0
     return render(
         request,
         "garage/vehicle_detail.html",
-        {"vehicle": vehicle, "logs": logs, "mods": mods},
+        {
+            "vehicle": vehicle,
+            "logs": logs,
+            "mods": mods,
+            "service_total": service_total,
+            "mod_total": mod_total,
+            "grand_total": service_total + mod_total,
+        },
     )
 
 

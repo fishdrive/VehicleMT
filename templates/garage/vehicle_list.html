@@ -6,6 +6,8 @@
   <p class="muted">{{ v.year }} {{ v.make }}</p>
   <h3 style="margin-bottom:0.25rem"><a href="{% url 'vehicle_detail' v.pk %}">{{ v.model }}</a></h3>
   <p class="odometer">{{ v.current_mileage }} <span class="muted">mi</span></p>
+  <p class="muted">Total spent</p>
+  <p class="odometer">${{ v.total_spent|floatformat:2 }}</p>
 </article>
 {% empty %}
 <article>
